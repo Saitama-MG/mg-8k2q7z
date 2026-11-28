@@ -7,7 +7,8 @@ const DIRR=Object.fromEntries(Object.entries(DIR).map(([k,v])=>[v,k]));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{if(typeof v==='number')return v;const x=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:0};
 const r2=x=>Math.round(x*100)/100;
-const empty=()=>({tx:[],check:[],debts:[],pays:[],rec:[],yearly:[],com:[],trips:[],aliases:{},notes:[],meta:{walletStart:new Date().toISOString().slice(0,7)+'-01',lastExport:'',selfNames:''}});
+const PROTECTED=['À classer','Transfert interne','Cash (retrait)'];
+const empty=()=>({cats:[...CATS],tx:[],check:[],debts:[],pays:[],rec:[],yearly:[],com:[],trips:[],aliases:{},notes:[],meta:{walletStart:new Date().toISOString().slice(0,7)+'-01',lastExport:'',selfNames:''}});
 
 /* ---------- dates ---------- */
 function normDate(v){
@@ -63,6 +64,7 @@ function toWorkbook(D){
   sp.forEach(t=>{const k=t.d.slice(0,7)+'|'+t.c;sum[k]=(sum[k]||0)-t.a});
   add('Résumé',[['Dépenses par mois et par catégorie (calculé par l\'app à chaque export)'],['Mois','Total',...cs],...ms.map(m=>[m,r2(cs.reduce((s,c)=>s+(sum[m+'|'+c]||0),0)),...cs.map(c=>r2(sum[m+'|'+c]||0))])],[9,10,...cs.map(()=>12)]);
   add('Catégories auto',[H.alias,...Object.entries(D.aliases).map(([k,v])=>[k,v[0],v[1]])],[30,30,22]);
+  add('Catégories',[['Catégorie'],...(D.cats||CATS).map(x=>[x])],[30]);
   add('Notes',[['Notes'],...D.notes.map(n=>[n])],[100]);
   add('Paramètres',[H.meta,['Début du porte-monnaie',D.meta.walletStart],['Mes noms (virements internes)',D.meta.selfNames||''],['Exporté le',new Date().toISOString().slice(0,16).replace('T',' ')],['Format','Mes finances v1']],[26,20]);
   return wb;
@@ -85,6 +87,8 @@ function fromWorkbook(wb){
   D.trips=body('Voyages').filter(r=>s(r[0])).map(r=>({id:s(r[0]),name:s(r[1]),start:normDate(r[2]),end:normDate(r[3]),declared:num(r[4])||'',notes:s(r[5])}));
   for(const r of body('Catégories auto'))if(s(r[0]))D.aliases[s(r[0])]=[s(r[1]),s(r[2])];
   D.notes=body('Notes').map(r=>s(r[0]));
+  const cl=body('Catégories').map(r=>s(r[0])).filter(Boolean);D.cats=cl.length?cl:[...CATS];
+  for(const t of D.tx)if(!D.cats.includes(t.c))D.cats.push(t.c);for(const p of PROTECTED)if(!D.cats.includes(p))D.cats.push(p);
   for(const r of body('Paramètres')){if(/porte-monnaie/i.test(s(r[0]))&&s(r[1]))D.meta.walletStart=normDate(r[1]);if(/Mes noms/i.test(s(r[0])))D.meta.selfNames=s(r[1])}
   return D;
 }
@@ -129,6 +133,6 @@ function merge(D,rows){
   for(const r of add){r.id=uid('T');for(const t of D.trips)if(r.d>=t.start&&r.d<=t.end&&r.c==='Voyages')r.trip=t.id;D.tx.push(r)}
   return add;
 }
-return{CATS,ACC,DIR,uid,num,r2,empty,normDate,addM,diffM,comEnd,amountAt,paid,isSpend,isIncome,wallet,toWorkbook,fromWorkbook,parseBNP,parseRevolut,detect,merge,K};
+return{CATS,PROTECTED,ACC,DIR,uid,num,r2,empty,normDate,addM,diffM,comEnd,amountAt,paid,isSpend,isIncome,wallet,toWorkbook,fromWorkbook,parseBNP,parseRevolut,detect,merge,K};
 })();
 if(typeof module!=='undefined')module.exports=FIN;

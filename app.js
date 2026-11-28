@@ -77,8 +77,15 @@ $('#chart').addEventListener('pointerleave',()=>$('#tip').style.display='none');
 $('#chart').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined)return;resetFilters();$('#fmon').value=chartData[+i][0];go('tx')});
 
 /* ================= mouvements ================= */
-const allCats=()=>[...new Set([...F.CATS,...D.tx.map(t=>t.c)])];
-const catOpts=sel=>allCats().map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
+const allCats=()=>[...new Set([...(D.cats||F.CATS),...F.PROTECTED,...D.tx.map(t=>t.c)])];
+const NEWC='__new__';
+const catOpts=sel=>allCats().map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')+`<option value="${NEWC}">+ Nouvelle catégorie…</option>`;
+function addCategory(name){name=String(name||'').trim().slice(0,40);if(!name)return '';if(!D.cats.includes(name))D.cats.push(name);persist();return name}
+/* « + Nouvelle catégorie… » dans n'importe quelle liste de catégories */
+document.addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT'||s.value!==NEWC)return;
+  const n=addCategory(prompt('Nom de la nouvelle catégorie'));
+  if(!n){s.selectedIndex=0;return}
+  const o=document.createElement('option');o.textContent=n;s.insertBefore(o,s.lastElementChild);s.value=n;},true);
 const tripOpts=sel=>'<option value="">—</option>'+D.trips.map(t=>`<option value="${esc(t.id)}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
 const tripName=id=>(D.trips.find(t=>t.id===id)||{}).name||id;
 let tripFilter='';
@@ -132,13 +139,13 @@ const todo=()=>sorted().filter(t=>!t.v||t.c==='À classer');
 function renderSort(){const U=todo();
   $('#sort-head').innerHTML=U.length?`<h2>${U.length} mouvement${U.length>1?'s':''} à trier</h2><p class="sub">Vérifie la catégorie proposée et touche OK. « Toujours » retient la règle pour les prochains imports.</p><div class="btns"><button class="btn ghost sm" id="ok-all">Valider tout ce qui a déjà une catégorie</button></div>`:'<h2>Tout est trié 👌</h2>';
   $('#sortlist').innerHTML=U.slice(0,shownS).map(t=>`<div class="card sortc"><div class="top"><div><h3>${esc(t.n)}</h3><div class="sub">${esc(t.d)} · ${esc(F.ACC[t.acc]||t.acc)}${t.note?' · '+esc(t.note):''}</div></div><b class="num ${t.a>0?'pos':''}">${fmt(t.a)}</b></div>
-    <div class="row2"><select data-sc="${esc(t.id)}">${t.c==='À classer'?'<option value="">Choisir…</option>':''}${allCats().filter(c=>c!=='À classer').map(c=>`<option ${c===t.c?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="btn sm" data-ok="${esc(t.id)}">OK</button></div>
+    <div class="row2"><select data-sc="${esc(t.id)}">${t.c==='À classer'?'<option value="">Choisir…</option>':''}${allCats().filter(c=>c!=='À classer').map(c=>`<option ${c===t.c?'selected':''}>${esc(c)}</option>`).join('')}<option value="${NEWC}">+ Nouvelle catégorie…</option></select><button class="btn sm" data-ok="${esc(t.id)}">OK</button></div>
     <div class="btns" style="margin-top:6px"><label class="chk"><input type="checkbox" data-al="${esc(t.id)}" ${t.k&&!D.aliases[t.k]?'checked':''}> Toujours</label><button class="linkbtn" data-ed="${esc(t.id)}">Modifier le nom, la note…</button></div></div>`).join('');
   $('#more-s').classList.toggle('hide',U.length<=shownS);
   const Q=D.check.map((c,i)=>[c,i]).filter(([c])=>c[5]!=='fait');
   $('#qlist').innerHTML=Q.length?`<h2>Notes à vérifier (${Q.length})</h2>`+Q.map(([c,i])=>`<div class="card"><div class="top"><h3>${esc(c[2])}</h3><span class="tag">${esc(c[0])}</span></div><div class="sub" style="margin-top:4px">${esc(c[3])}</div><div class="f"><input data-ans="${i}" value="${esc(c[4])}" placeholder="Ta réponse (optionnel)"></div><div class="btns"><button class="btn sm" data-done="${i}">C'est vérifié</button></div></div>`).join(''):'';
 }
-function okOne(id){const t=D.tx.find(x=>x.id===id);const c=$(`[data-sc="${id}"]`).value;if(!c)return toast('Choisis une catégorie');t.c=c;t.v=true;if($(`[data-al="${id}"]`).checked)learn(t);changed()}
+function okOne(id){const t=D.tx.find(x=>x.id===id);const c=$(`[data-sc="${id}"]`).value;if(!c||c===NEWC)return toast('Choisis une catégorie');t.c=c;t.v=true;if($(`[data-al="${id}"]`).checked)learn(t);changed()}
 $('#sortlist').addEventListener('click',e=>{const s=e.target.dataset;if(s.ok)okOne(s.ok);if(s.ed)openTx(s.ed)});
 $('#sort-head').addEventListener('click',e=>{if(e.target.id==='ok-all'){const U=todo().filter(t=>t.c!=='À classer');confirmBox(`Valider ${U.length} mouvements avec la catégorie proposée ?`,()=>{U.forEach(t=>t.v=true);changed()})}});
 $('#qlist').addEventListener('click',e=>{const i=e.target.dataset.done;if(i===undefined)return;const c=D.check[+i];c[4]=$(`[data-ans="${i}"]`).value;c[5]='fait';changed()});
@@ -221,6 +228,7 @@ $('#add-trip').onclick=()=>tripForm(null);
 /* ================= réglages ================= */
 async function renderSet(){const n=daysSince(D.meta.lastExport);$('#s-exp').textContent=n===Infinity?'Pas encore exporté. Exporte régulièrement : le fichier Excel est ta sauvegarde.':`Dernier export il y a ${n} jour${n>1?'s':''}.`;
   $('#s-pin-t').textContent=KEY?'Un code protège l\'app : les données sont chiffrées sur cet appareil.':'Aucun code. Ajoute-en un pour chiffrer les données sur cet appareil.';$('#s-nopin').classList.toggle('hide',!KEY);
+  renderCats();
   $('#s-wal').value=D.meta.walletStart;$('#s-self').value=D.meta.selfNames||'';
   try{const p=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false;$('#s-persist').textContent=p?'Stockage protégé : l\'appareil ne l\'effacera pas automatiquement.':'Stockage standard. Ajoute l\'app à l\'écran d\'accueil pour mieux la protéger, et exporte régulièrement.'}catch(e){}}
 $('#s-export').onclick=async()=>{if(await exportXlsx())$('#s-st').textContent='Fichier exporté.';renderSet()};
@@ -232,6 +240,17 @@ $('#s-nopin').onclick=()=>confirmBox('Retirer le code ? Les données ne seront p
 $('#f-wal').onsubmit=e=>{e.preventDefault();D.meta.walletStart=$('#s-wal').value||D.meta.walletStart;D.meta.selfNames=$('#s-self').value;changed();toast('Enregistré')};
 $('#f-wipe').onsubmit=async e=>{e.preventDefault();if($('#s-wipe').value.trim().toUpperCase()!=='EFFACER')return toast('Tape EFFACER pour confirmer');await kvDel('data');D=null;KEY=null;location.reload()};
 
+function renderCats(){const cnt={};D.tx.forEach(t=>cnt[t.c]=(cnt[t.c]||0)+1);
+  $('#catlist').innerHTML=allCats().map(c=>`<div class="catrow"><span>${esc(c)} <small class="sub">${cnt[c]||0}</small></span>${F.PROTECTED.includes(c)?'<small class="sub">fixe</small>':`<span><button class="linkbtn" data-cren="${esc(c)}">Renommer</button> <button class="linkbtn" data-cdelc="${esc(c)}">Supprimer</button></span>`}</div>`).join('')}
+$('#f-cat').onsubmit=e=>{e.preventDefault();const n=addCategory($('#s-cat').value);if(n){$('#s-cat').value='';renderCats();toast('Catégorie « '+n+' » ajoutée')}};
+$('#catlist').addEventListener('click',e=>{const s=e.target.dataset;
+  if(s.cdelc){const c=s.cdelc,n=D.tx.filter(t=>t.c===c).length;confirmBox(`Supprimer « ${c} » ?${n?` Ses ${n} mouvements reviendront dans « À trier ».`:''}`,()=>{
+    D.tx.forEach(t=>{if(t.c===c){t.c='À classer';t.v=false}});D.cats=D.cats.filter(x=>x!==c);
+    for(const k in D.aliases)if(D.aliases[k][1]===c)delete D.aliases[k];changed();toast(`« ${c} » supprimée`)})}
+  if(s.cren){const old=s.cren,nn=String(prompt('Nouveau nom pour « '+old+' »',old)||'').trim().slice(0,40);if(!nn||nn===old)return;
+    D.tx.forEach(t=>{if(t.c===old)t.c=nn});D.cats=D.cats.map(x=>x===old?nn:x).filter((x,i,a)=>a.indexOf(x)===i);
+    for(const k in D.aliases)if(D.aliases[k][1]===old)D.aliases[k][1]=nn;D.rec.forEach(r=>{if(r.category===old)r.category=nn});changed()}});
+
 /* ================= accueil, verrou ================= */
 async function startWith(N){D=N;await persist();go('home')}
 $('#w-new').onclick=()=>startWith(F.empty());
@@ -241,7 +260,7 @@ $('#w-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=
 $('#f-lock').onsubmit=async e=>{e.preventDefault();const st=$('#lock-st');st.textContent='Ouverture…';const rec=await kvGet('data');
   try{const k=await deriveKey($('#pin').value,rec.salt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:rec.iv},k,rec.ct);KEY=k;SALT=rec.salt;D=upgrade(JSON.parse(dec.decode(pt)));$('#pin').value='';go('home')}
   catch(err){st.textContent='Code incorrect.'}};
-function upgrade(x){const e=F.empty();for(const k in e)if(x[k]===undefined)x[k]=e[k];x.meta={...e.meta,...x.meta};return x}
+function upgrade(x){const e=F.empty();for(const k in e)if(x[k]===undefined)x[k]=e[k];x.meta={...e.meta,...x.meta};for(const t of x.tx)if(!x.cats.includes(t.c))x.cats.push(t.c);return x}
 
 /* ================= shell ================= */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
