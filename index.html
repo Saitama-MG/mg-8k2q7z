@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Finances">
+<meta name="theme-color" content="#4fb3e8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Mes finances</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="appbar" id="top">
+  <span id="top-t">Mes finances</span>
+  <span class="topbtns"><button class="pill" id="b-export">Exporter</button><button class="iconbtn" id="b-set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
+</header>
+
+<section id="v-lock" class="view hide"><div class="wrap center">
+  <h1>Mes finances</h1><p class="sub">Entre ton code pour ouvrir tes données.</p>
+  <form id="f-lock" class="f narrow"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Code" required><button class="btn">Ouvrir</button><div class="status" id="lock-st"></div></form>
+</div></section>
+
+<section id="v-welcome" class="view hide"><div class="wrap">
+  <h1 style="margin-top:24px">Bienvenue</h1>
+  <p>L'app est vide et fonctionne entièrement sur cet appareil : rien n'est envoyé sur internet.</p>
+  <div class="card"><h3>Tu as déjà un fichier ?</h3><p class="sub">Importe ton fichier Finances (.xlsx) pour retrouver tout ton historique.</p><label class="btn filebtn">Importer mon fichier Excel<input type="file" id="w-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label><div class="status" id="w-st"></div></div>
+  <div class="card"><h3>Commencer de zéro</h3><p class="sub">Tu pourras importer tes relevés BNP ou Revolut ensuite.</p><button class="btn ghost" id="w-new">Commencer</button></div>
+</div></section>
+
+<section id="v-home" class="view hide">
+  <div class="band"><div class="wrap">
+    <h1>Où va mon argent</h1>
+    <div class="sub" id="h-sub"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="seg" id="period"></div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Dépenses par mois"></svg><div class="tip" id="tip"></div></div>
+  </div></div>
+  <div class="wrap">
+    <div class="card wallet" id="wallet"></div>
+    <h2>Par catégorie</h2>
+    <div class="rows" id="cats"></div>
+    <h2>Là où je dépense le plus</h2>
+    <div class="rows" id="tops"></div>
+    <p class="sub">Les virements entre mes comptes et les retraits au distributeur (après le début du porte-monnaie) ne comptent pas comme des dépenses : c'est ce que tu fais avec le cash qui compte.</p>
+  </div>
+</section>
+
+<section id="v-tx" class="view hide"><div class="wrap">
+  <h1 class="pt">Mouvements</h1>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Chercher (nom, note…)">
+    <select id="fcat" aria-label="Catégorie"></select>
+    <select id="fmon" aria-label="Mois"></select>
+    <select id="facc" aria-label="Compte"><option value="">Tous les comptes</option><option value="B">BNP</option><option value="R">Revolut</option><option value="C">Cash</option><option value="J">Compte commun</option></select>
+  </div>
+  <div class="btns" style="margin-top:0"><button class="btn" id="add-tx">+ Dépense</button><button class="btn ghost" id="add-cash">+ Mouvement cash</button></div>
+  <div class="sub" id="tx-sum" style="margin-top:10px"></div>
+  <div id="txlist"></div>
+  <div class="btns"><button class="btn ghost" id="more">Afficher plus</button></div>
+</div></section>
+
+<section id="v-sort" class="view hide"><div class="wrap">
+  <h1 class="pt">À trier</h1>
+  <div class="card"><h3>Importer un relevé</h3><p class="sub">CSV de BNP Paribas Fortis ou de Revolut. IBAN et numéros de carte sont effacés à l'import, les doublons ignorés, et une catégorie est proposée d'après tes règles.</p>
+    <label class="btn filebtn">Choisir un fichier CSV<input type="file" id="imp-file" accept=".csv,text/csv,text/plain"></label><div class="status" id="imp-st"></div></div>
+  <div id="sort-head"></div>
+  <div id="sortlist"></div>
+  <div class="btns"><button class="btn ghost" id="more-s">Afficher plus</button></div>
+  <div id="qlist"></div>
+  <div class="btns"><button class="btn ghost" id="add-q">+ Note à vérifier</button></div>
+</div></section>
+
+<section id="v-debts" class="view hide"><div class="wrap">
+  <h1 class="pt">Dettes</h1>
+  <div class="seg dark" id="dseg"><button data-s="open" class="on">En cours</button><button data-s="closed">Clôturées</button></div>
+  <div class="sub" id="dsum" style="margin:12px 0"></div>
+  <div id="dlist"></div>
+  <div class="btns"><button class="btn" id="add-debt">+ Nouvelle dette</button></div>
+</div></section>
+
+<section id="v-fixed" class="view hide"><div class="wrap">
+  <h1 class="pt">Charges fixes</h1>
+  <div class="tools"><select id="fyear" aria-label="Année"></select></div>
+  <div id="fixlist"></div>
+  <h2>Factures annuelles</h2><div id="yearly"></div>
+  <h2>Engagements sur une durée</h2><div id="commit"></div>
+  <div class="btns"><button class="btn" id="add-rec">+ Charge fixe</button><button class="btn ghost" id="add-yr">+ Facture annuelle</button><button class="btn ghost" id="add-com">+ Engagement</button></div>
+</div></section>
+
+<section id="v-trips" class="view hide"><div class="wrap">
+  <h1 class="pt">Voyages</h1>
+  <div id="triplist" style="margin-top:16px"></div>
+  <div class="btns"><button class="btn" id="add-trip">+ Voyage</button></div>
+</div></section>
+
+<section id="v-set" class="view hide"><div class="wrap">
+  <h1 class="pt">Réglages</h1>
+  <div class="card"><h3>Sauvegarde</h3><p class="sub" id="s-exp"></p><div class="btns"><button class="btn" id="s-export">Exporter en Excel</button><label class="btn ghost filebtn">Restaurer un fichier Excel<input type="file" id="s-file" accept=".xlsx"></label></div><div class="status" id="s-st"></div></div>
+  <div class="card"><h3>Code d'accès</h3><p class="sub" id="s-pin-t"></p><form class="f" id="f-pin"><input id="s-pin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Nouveau code (4 chiffres ou plus)"><div class="btns"><button class="btn">Enregistrer le code</button><button type="button" class="btn ghost" id="s-nopin">Retirer le code</button></div></form></div>
+  <div class="card"><h3>Porte-monnaie</h3><p class="sub">À partir de cette date, les retraits au distributeur remplissent le porte-monnaie au lieu de compter comme dépense.</p><form class="f" id="f-wal"><label>Début<input type="date" id="s-wal"></label><label>Mes noms tels qu'ils apparaissent sur les relevés (séparés par ;)<input id="s-self" placeholder="ex. Prénom Nom; Nom Prénom"></label><div class="btns"><button class="btn ghost">Enregistrer</button></div></form></div>
+  <div class="card"><h3>Confidentialité</h3><p class="sub">Tes données restent dans cet appareil, dans l'espace réservé à cette app. L'app ne se connecte à aucun serveur : elle est même bloquée pour le faire. Seul le fichier que tu exportes toi-même sort du téléphone.</p><p class="sub" id="s-persist"></p></div>
+  <div class="card danger"><h3>Tout effacer</h3><p class="sub">Supprime toutes les données de cet appareil. Exporte d'abord si tu veux les garder.</p><form class="f" id="f-wipe"><input id="s-wipe" placeholder="Tape EFFACER pour confirmer"><div class="btns"><button class="btn">Effacer cet appareil</button></div></form></div>
+</div></section>
+
+<nav class="tabs" id="tabs">
+  <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Aperçu</button>
+  <button data-v="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Mouvements</button>
+  <button data-v="sort"><span class="badge hide" id="badge"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>À trier</button>
+  <button data-v="debts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h10l-3-3M17 17H7l3 3"/></svg>Dettes</button>
+  <button data-v="fixed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Fixes</button>
+  <button data-v="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16l20-6-3-3-7 3-5-4-2 1 3 5-4 2z"/></svg>Voyages</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="in" id="sheet-in"></div></div>
+<a id="dl" class="hide" href="#" download>téléchargement</a>
+<script src="xlsx.full.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
