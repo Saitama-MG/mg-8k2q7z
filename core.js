@@ -1,14 +1,14 @@
 /* Mes finances — logique pure (données, Excel, import bancaire). Aucune donnée personnelle ici. */
 var FIN=(function(){
-const CATS=['Salaire','Autres revenus','Logement','Énergie & eau','Télécom','Abonnements','Assurances','Courses','Repas au travail','Restaurants & livraison','Transport & parking','Voiture','Voyages','Shopping','Achats en ligne','Santé','Coiffeur & soins','Sport & loisirs','Éducation','Dons','Amendes & justice','Impôts & administration','Banque & frais','Proches','Versement commun','Cash (retrait)','Autre','À classer','Transfert interne'];
+const CATS=['Salaire','Autres revenus','Logement','Énergie & eau','Télécom','Abonnements','Assurances','Courses','Repas au travail','Restaurants & livraison','Transport & parking','Voiture','Voyages','Shopping','Achats en ligne','Santé','Coiffeur & soins','Sport & loisirs','Éducation','Dons','Amendes & justice','Impôts & administration','Banque & frais','Proches','Prêt / Remboursement','Versement commun','Cash (retrait)','Autre','À classer','Transfert interne'];
 const ACC={B:'BNP',R:'Revolut',C:'Cash',J:'Compte commun'}, ACCR={BNP:'B',Revolut:'R',Cash:'C','Compte commun':'J'};
 const DIR={je_dois:'Je dois',on_me_doit:'On me doit',commun_doit:'Le compte commun doit'};
 const DIRR=Object.fromEntries(Object.entries(DIR).map(([k,v])=>[v,k]));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{if(typeof v==='number')return v;const x=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:0};
 const r2=x=>Math.round(x*100)/100;
-const PROTECTED=['À classer','Transfert interne','Versement commun'];
-const TRANSFER=new Set(['Transfert interne','Versement commun']);
+const PROTECTED=['À classer','Transfert interne','Versement commun','Prêt / Remboursement'];
+const TRANSFER=new Set(['Transfert interne','Versement commun','Prêt / Remboursement']);
 const empty=()=>({cats:[...CATS],charts:[],tx:[],check:[],debts:[],pays:[],rec:[],yearly:[],com:[],trips:[],aliases:{},notes:[],meta:{defFor:{...DEFFOR},lastExport:'',selfNames:'',jointName:'',partnerNames:'',chartsInit:false}});
 
 /* ---------- dates ---------- */
@@ -93,7 +93,7 @@ function fromWorkbook(wb){
   D.notes=body('Notes').map(r=>s(r[0]));
   const cl=body('Catégories').map(r=>s(r[0])).filter(Boolean);D.cats=cl.length?cl:[...CATS];
   for(const t of D.tx)if(!D.cats.includes(t.c))D.cats.push(t.c);for(const p of PROTECTED)if(!D.cats.includes(p))D.cats.push(p);
-  for(const r of body('Paramètres')){const k=s(r[0]);if(/^Mes noms/i.test(k))D.meta.selfNames=s(r[1]);if(/compte commun/i.test(k))D.meta.jointName=s(r[1]);if(/partenaire/i.test(k))D.meta.partnerNames=s(r[1]);const m=k.match(/^Par défaut pour (.+)$/);if(m&&ACCR[m[1]])D.meta.defFor[ACCR[m[1]]]=/commun/i.test(s(r[1]))?'commun':'moi'}
+  for(const r of body('Paramètres')){const k=s(r[0]);if(/^Mes noms/i.test(k))D.meta.selfNames=s(r[1]);if(/^Nom du compte commun/i.test(k))D.meta.jointName=s(r[1]);if(/partenaire/i.test(k))D.meta.partnerNames=s(r[1]);const m=k.match(/^Par défaut pour (.+)$/);if(m&&ACCR[m[1]])D.meta.defFor[ACCR[m[1]]]=/commun/i.test(s(r[1]))?'commun':'moi'}
   for(const r of body('Analyses'))if(s(r[0])){try{D.charts.push({...JSON.parse(s(r[2])),id:s(r[0]),title:s(r[1])})}catch(e){}}
   D.meta.chartsInit=D.charts.length>0||!!S['Analyses'];
   return D;

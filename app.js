@@ -198,6 +198,7 @@ function renderState(){
   const vers=month.filter(t=>t.c==='Versement commun');
   if(vers.length){if(scope==='moi')h+=`<p class="sub">Versé au compte commun ce mois : <b>${fmt0(-vers.reduce((s,t)=>s+t.a,0))}</b> (pas compté comme dépense).</p>`;
     else{const by={};vers.forEach(t=>{by[t.n]=(by[t.n]||0)+t.a});h+=`<h2>Versements du commun</h2><div class="card">${Object.entries(by).map(([n,v])=>`<div class="kv"><span>${esc(n)}</span><b class="num">${fmt0(v)}</b></div>`).join('')}<div class="sub">Ces mouvements ne comptent pas comme dépenses.</div></div>`}}
+  const lo=month.filter(t=>t.c==='Prêt / Remboursement');if(lo.length){const o=-lo.filter(t=>t.a<0).reduce((s,t)=>s+t.a,0),i=lo.filter(t=>t.a>0).reduce((s,t)=>s+t.a,0);h+=`<p class="sub">Prêts et remboursements ce mois : ${o?fmt0(o)+' sortis':''}${o&&i?' · ':''}${i?fmt0(i)+' reçus':''} (ni dépense, ni revenu).</p>`}
   // dettes
   const op=D.debts.filter(d=>d.status==='open'),rest=d=>d.amount-F.paid(D,d);
   const owe=op.filter(d=>d.direction==='je_dois').reduce((s,d)=>s+rest(d),0),owed=op.filter(d=>d.direction==='on_me_doit').reduce((s,d)=>s+rest(d),0),com=op.filter(d=>d.direction==='commun_doit').reduce((s,d)=>s+rest(d),0);
